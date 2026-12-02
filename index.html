@@ -269,6 +269,8 @@
         .tate .tk-seg > u { position: absolute; right: calc(var(--b) + 0.4mm); top: 0; font: bold 2.8mm/1 sans-serif; text-decoration: none; }
         .tate .tk-r { position: relative; border-right: 0.45mm solid #111; }
         .tate .tk-col > p:has(.tk-ans) { align-self: flex-start; }
+        body.ans-left .tate .tk-col > p:has(.tk-ans) { align-self: center; }
+        body.ans-left .tate .tk-ans { left: auto; right: calc(var(--b) * .5 + 2.5mm); }
         .tate .tk-ans { position: absolute; left: calc(100% + 1.6mm); top: -1mm; width: 8mm; height: var(--h); border: 0.35mm solid #222; writing-mode: vertical-rl; text-align: center; line-height: 7.4mm; font-size: 4.4mm; color: #d92b2b; font-weight: bold; white-space: nowrap; }
         .tate .tk-head { width: 25mm; flex: none; position: relative; border-left: 0.6mm solid #111; writing-mode: vertical-rl; padding-right: 1mm; }
         .a4-sheet.tate .tk-head h1 { font-size: 6.2mm; line-height: 1.2; margin-left: 1.5mm; white-space: nowrap; }
@@ -354,6 +356,14 @@
                     <div class="grid grid-cols-2 gap-1.5">
                         <button type="button" data-layout="yoko" onclick="setLayout('yoko')" class="layout-btn py-2 px-2 rounded-xl text-xs font-bold border text-center transition">横書き<br><span class="text-[10px] font-normal opacity-80">A4たて</span></button>
                         <button type="button" data-layout="tate" onclick="setLayout('tate')" class="layout-btn py-2 px-2 rounded-xl text-xs font-bold border text-center transition">縦書き<br><span class="text-[10px] font-normal opacity-80">A4よこ</span></button>
+                    </div>
+                </div>
+
+                <div id="ans-side-control" class="hidden">
+                    <label class="block text-xs font-bold text-stone-600 mb-1.5">読みの答えのマス（縦書き）</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" data-side="right" onclick="setAnsSide('right')" class="side-btn py-2 px-2 rounded-xl text-xs font-bold border text-center transition">文の右</button>
+                        <button type="button" data-side="left" onclick="setAnsSide('left')" class="side-btn py-2 px-2 rounded-xl text-xs font-bold border text-center transition">文の左</button>
                     </div>
                 </div>
 
@@ -5898,6 +5908,7 @@
         const state = {
             mode: 'write',        // 'write' | 'read' | 'mix'
             layout: 'yoko',       // 'yoko' | 'tate'
+            ansSide: 'right',
             columns: [],          // 50問テストの列
             count: 10,            // 5 | 10 | 15 | 20
             scope: 'all',         // 'all' | 'term' | 'gojuon' | 'custom'
@@ -5928,6 +5939,7 @@
             if (ALL_TEXTBOOKS[2][savedPublisher]) state.publisher = savedPublisher;
             if (common.juku === 'single') state.juku = 'single';
             if (common.layout === 'tate') state.layout = 'tate';
+            if (common.ansSide === 'left') state.ansSide = 'left';
             applyGrade(GRADES[common.grade] ? common.grade : 2);
             fitZoom();
             window.addEventListener('resize', () => {
@@ -6032,6 +6044,14 @@
             document.querySelector('.count-btn[data-count="50"]').style.display = info.compound ? '' : 'none';
             document.getElementById('count-grid').style.gridTemplateColumns = `repeat(${info.compound ? 5 : 4}, minmax(0, 1fr))`;
             document.getElementById('fifty-note').classList.toggle('hidden', !fifty);
+            document.body.classList.toggle('ans-left', state.ansSide === 'left');
+            document.getElementById('ans-side-control').classList.toggle('hidden', !isTate() || fifty);
+            document.querySelectorAll('.side-btn').forEach(btn => {
+                const active = btn.dataset.side === state.ansSide;
+                btn.className = `side-btn py-2 px-2 rounded-xl text-xs font-bold border text-center transition ${
+                    active ? 'bg-[#2e6f40] text-white border-[#2e6f40] shadow-xs' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                }`;
+            });
             document.getElementById('juku-control').classList.toggle('hidden', !info.compound || fifty);
             // 出題モードボタン
             document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -6155,7 +6175,7 @@
         function saveTextbookSettings() {
             try {
                 localStorage.setItem(GRADES[state.grade].storeKey, JSON.stringify({ publisher: state.publisher, bounds: state.bounds, orders: state.orders }));
-                localStorage.setItem(COMMON_KEY, JSON.stringify({ grade: state.grade, publisher: state.publisher, juku: state.juku, layout: state.layout }));
+                localStorage.setItem(COMMON_KEY, JSON.stringify({ grade: state.grade, publisher: state.publisher, juku: state.juku, layout: state.layout, ansSide: state.ansSide }));
                 return true;
             } catch (e) { return false; }
         }
@@ -7582,6 +7602,14 @@
         const COL_CAP = 21;   // 50問の1列に入る長さの目安（マス1つ＝2、かな1字＝1）
         const isFifty = () => state.count === FIFTY;
         const isTate = () => state.layout === 'tate' || isFifty();
+
+        function setAnsSide(side) {
+            state.ansSide = side;
+            saveTextbookSettings();
+            updateControlStyles();
+            renderSheets();
+            fitZoom();
+        }
 
         function setLayout(layout) {
             if (isFifty() && layout === 'yoko') {
