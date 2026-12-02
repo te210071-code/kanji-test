@@ -268,7 +268,8 @@
         .tate .tk-seg > i { position: absolute; left: calc(var(--b) + 0.2mm); top: 0; height: 100%; writing-mode: vertical-rl; text-align: center; font-style: normal; line-height: 1; white-space: nowrap; font-size: calc(var(--b) * var(--f)); }
         .tate .tk-seg > u { position: absolute; right: calc(var(--b) + 0.4mm); top: 0; font: bold 2.8mm/1 sans-serif; text-decoration: none; }
         .tate .tk-r { position: relative; border-right: 0.45mm solid #111; }
-        .tate .tk-ans { position: absolute; right: calc(var(--b) * .5 + 2.5mm); top: -1mm; width: 8mm; height: var(--h); border: 0.35mm solid #222; writing-mode: vertical-rl; text-align: center; line-height: 7.4mm; font-size: 4.4mm; color: #d92b2b; font-weight: bold; white-space: nowrap; }
+        .tate .tk-col > p:has(.tk-ans) { align-self: flex-start; }
+        .tate .tk-ans { position: absolute; left: calc(100% + 1.6mm); top: -1mm; width: 8mm; height: var(--h); border: 0.35mm solid #222; writing-mode: vertical-rl; text-align: center; line-height: 7.4mm; font-size: 4.4mm; color: #d92b2b; font-weight: bold; white-space: nowrap; }
         .tate .tk-head { width: 25mm; flex: none; position: relative; border-left: 0.6mm solid #111; writing-mode: vertical-rl; padding-right: 1mm; }
         .a4-sheet.tate .tk-head h1 { font-size: 6.2mm; line-height: 1.2; margin-left: 1.5mm; white-space: nowrap; }
         .tate .tk-ansmark { color: #d92b2b; }
@@ -7829,6 +7830,9 @@
                 p.querySelectorAll('.tk-ans').forEach(box => {
                     box.style.top = '';
                     const rect = p.getBoundingClientRect(), r = box.getBoundingClientRect();
+                    box.style.left = '';
+                    const colR = p.parentElement.getBoundingClientRect().right, ov = box.getBoundingClientRect().right - colR + 1;
+                    if (ov > 0) box.style.left = `calc(100% + 1.6mm - ${ov / (rect.width / p.offsetWidth || 1)}px)`;
                     const over = r.bottom - rect.bottom;
                     if (over > 0) {
                         const scale = rect.height / p.offsetHeight || 1;
